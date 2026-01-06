@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🧠 Zakovat Ultimate</title>
+<style>
+*{box-sizing:border-box;font-family:Segoe UI,sans-serif;margin:0;padding:0}
+body{min-height:100vh;background:linear-gradient(135deg,#1d2671,#c33764);display:flex;justify-content:center;align-items:center;color:#fff}
+.app{width:100%;max-width:480px;background:#fff;border-radius:20px;padding:25px;box-shadow:0 25px 60px rgba(0,0,0,.5);animation:fade 0.8s}
+@keyframes fade{0%{opacity:0;transform:scale(0.95)}100%{opacity:1;transform:scale(1)}}
+h1{text-align:center;color:#243b55;margin-bottom:15px}
+input,select{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:1px solid #ccc;font-size:16px}
+button{width:100%;padding:12px;margin-top:8px;border:none;border-radius:10px;background:#243b55;color:#fff;font-size:16px;cursor:pointer;transition:.3s;box-shadow:0 5px 15px rgba(0,0,0,.2)}
+button:hover{background:#c33764;transform:scale(1.05)}
+.hidden{display:none}
+.question{font-weight:600;margin:12px 0;font-size:18px}
+.info{text-align:center;font-weight:bold;margin:10px 0;color:#1d2671}
+.progress{height:8px;background:#eee;border-radius:10px;overflow:hidden;margin-bottom:12px}
+.progress div{height:100%;width:0%;background:linear-gradient(to right,#1d2671,#c33764);transition:.4s}
+ul{padding:0;list-style:none;color:#243b55;max-height:200px;overflow-y:auto}
+li{padding:6px 0;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center}
+.timer{text-align:center;font-weight:bold;font-size:18px;margin-bottom:10px;color:#c33764}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+<!-- HOME -->
+<div id="home">
+<h1>🧠 Zakovat</h1>
+<input id="username" placeholder="Ismingiz">
+<button onclick="start()">Boshlash</button>
+<button onclick="showAdminLogin()">Admin panel</button>
+</div>
+
+<!-- TEST -->
+<div id="test" class="hidden">
+<h1 id="userTitle"></h1>
+<div class="timer" id="timer"></div>
+<div class="progress"><div id="progress"></div></div>
+<div class="question" id="savol"></div>
+<div id="variantlar"></div>
+<div class="info" id="info"></div>
+</div>
+
+<!-- RESULT -->
+<div id="result" class="hidden">
+<h1>🎉 Yakun</h1>
+<p id="final"></p>
+<button onclick="showRating()">🏆 Reyting</button>
+<button onclick="location.reload()">🔄 Qayta</button>
+</div>
+
+<!-- RATING -->
+<div id="rating" class="hidden">
+<h1>🏆 TOP Reyting</h1>
+<ul id="list"></ul>
+<button onclick="location.reload()">⬅ Chiqish</button>
+</div>
+
+<!-- ADMIN LOGIN -->
+<div id="adminLogin" class="hidden">
+<h1>🔐 Admin</h1>
+<input id="adminPass" placeholder="Admin parol">
+<button onclick="adminKirish()">Kirish</button>
+<button onclick="location.reload()">⬅ Chiqish</button>
+</div>
+
+<!-- ADMIN PANEL -->
+<div id="adminPanel" class="hidden">
+<h1>⚙ Admin Panel</h1>
+<input id="sSavol" placeholder="Savol">
+<input id="v1" placeholder="Variant A">
+<input id="v2" placeholder="Variant B">
+<input id="v3" placeholder="Variant C">
+<input id="v4" placeholder="Variant D">
+<select id="togri">
+<option value="0">A</option>
+<option value="1">B</option>
+<option value="2">C</option>
+<option value="3">D</option>
+</select>
+<button onclick="addSavol()">➕ Savol qo‘shish</button>
+<h3>📋 Savollar</h3>
+<ul id="savolList"></ul>
+<button onclick="location.reload()">⬅ Chiqish</button>
+</div>
+
+</div>
+
+<script>
+// CONFIG
+const ADMIN_PAROL="1234";
+let savollar=JSON.parse(localStorage.getItem("savollar"))||[
+{s:"3,6,18,72,?",v:["144","216","288","360"],t:1}
+];
+let i=0,ball=0,user="",sek=30,timerInterval;
+
+// START
+function start(){
+ user=document.getElementById("username").value.trim();
+ if(!user) return alert("Ism kiriting");
+ home.classList.add("hidden");
+ test.classList.remove("hidden");
+ i=0; ball=0;
+ userTitle.innerText="👤 "+user;
+ load();
+}
+
+// LOAD QUESTION
+function load(){
+ if(i>=savollar.length) return finish();
+ sek=30; updateTimer();
+ info.innerText="";
+ savol.innerText=(i+1)+". "+savollar[i].s;
+ let html="";
+ savollar[i].v.forEach((x,n)=>html+=`<button onclick="answer(${n})">${x}</button>`);
+ variantlar.innerHTML=html;
+ progress.querySelector("div").style.width=(i/savollar.length*100)+"%";
+ timerInterval=setInterval(timer,1000);
+}
+
+// TIMER
+function timer(){
+ sek--;
+ timer.innerText=`⏱ ${sek} soniya`;
+ if(sek<=0){clearInterval(timerInterval);next();}
+}
+function updateTimer(){timer.innerText=`⏱ ${sek} soniya`}
+
+// ANSWER
+function answer(n){
+ clearInterval(timerInterval);
+ info.innerText=(n===savollar[i].t)?"✅ To‘g‘ri":"❌ Noto‘g‘ri";
+ if(n===savollar[i].t) ball++;
+ setTimeout(next,700);
+}
+
+// NEXT QUESTION
+function next(){i++; load();}
+
+// FINISH
+function finish(){
+ clearInterval(timerInterval);
+ test.classList.add("hidden");
+ result.classList.remove("hidden");
+ let foiz=Math.round(ball/savollar.length*100);
+ final.innerText=`${ball}/${savollar.length} (${foiz}%)`;
+ // save rating
+ let data=JSON.parse(localStorage.getItem("rating")||"[]");
+ data.push({user,ball});
+ data.sort((a,b)=>b.ball-a.ball);
+ localStorage.setItem("rating",JSON.stringify(data.slice(0,10)));
+}
+
+// SHOW RATING
+function showRating(){
+ result.classList.add("hidden");
+ rating.classList.remove("hidden");
+ let data=JSON.parse(localStorage.getItem("rating")||"[]");
+ let html="";
+ data.forEach((x,i)=>html+=`<li>${i+1}. ${x.user} — ${x.ball} ball</li>`);
+ list.innerHTML=html;
+}
+
+// ADMIN LOGIN
+function showAdminLogin(){home.classList.add("hidden"); adminLogin.classList.remove("hidden");}
+function adminKirish(){
+ if(adminPass.value===ADMIN_PAROL){
+  adminLogin.classList.add("hidden");
+  adminPanel.classList.remove("hidden");
+  drawList();
+ }else alert("Parol noto‘g‘ri");
+}
+
+// ADMIN PANEL
+function addSavol(){
+ let obj={s:sSavol.value,v:[v1.value,v2.value,v3.value,v4.value],t:Number(togri.value)};
+ savollar.push(obj);
+ localStorage.setItem("savollar",JSON.stringify(savollar));
+ sSavol.value=v1.value=v2.value=v3.value=v4.value="";
+ drawList();
+}
+function drawList(){
+ let html="";
+ savollar.forEach((x,n)=>html+=`<li>${n+1}. ${x.s} <button onclick="del(${n})">❌</button></li>`);
+ savolList.innerHTML=html;
+}
+function del(n){savollar.splice(n,1); localStorage.setItem("savollar",JSON.stringify(savollar)); drawList();}
+</script>
+
+</body>
+</html>
